@@ -98,7 +98,7 @@ Grading happens before the cut, in a **remote** grade version named `claude`, st
 | `templates_dir` | empty | folder with the DRX grade templates; empty → Claude asks for a folder once and suggests setting it |
 | `work_dir` | `resolve-work` | root of all working files (below) |
 
-If a surface doesn't fill plugin settings (for example Cowork), Claude uses the defaults from `plugin.json` and says which defaults it used.
+Claude reads the settings once per session with `settings.py show` (defaults plus your `~/.config/davinci-editor/settings.json`) and changes one when you say so ([settings](../settings.md)).
 
 ## Files
 

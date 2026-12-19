@@ -6,6 +6,7 @@ argument-hint: "[timeline] [youtube|shorts]"
 arguments: [timeline, mode]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -15,12 +16,6 @@ allowed-tools:
   - "Bash(python3 *placed.py *)"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Ukrainian subtitles
@@ -44,7 +39,7 @@ Why from the transcript: `tl.CreateSubtitlesFromAudio` recognizes the audio agai
 ## 2. Text pass
 
 Subtitles are read, so they must be right, but they must also match what is said.
-- Remove hard fillers (`${user_config.filler_words}`) and the `(...)` silence marks from a copy of the words file; keep soft fillers when they carry meaning.
+- Remove hard fillers (`<filler_words>`) and the `(...)` silence marks from a copy of the words file; keep soft fillers when they carry meaning.
 - List suspected recognition errors in one table: technical terms, product names, English words in Ukrainian speech, numbers ("сто дев'яносто два" → `192` when it's an address). Ask once; apply the approved fixes to the words copy, keeping each word's timing. Never paraphrase or shorten what was said.
 - Term and name fixes also help the next export, chapters and Shorts: offer to write them into the source clips' Resolve transcripts with `uk-transcribe` §6 (21.1.2 Studio, asks first). Subtitle typography (digits, «лапки») stays in the words copy only.
 - Typography: Ukrainian apostrophe `ʼ` (or `'` if the user prefers), «лапки», numbers as digits for addresses, versions and prices.
@@ -53,7 +48,7 @@ Subtitles are read, so they must be right, but they must also match what is said
 
 ```bash
 python3 ${CLAUDE_SKILL_DIR}/scripts/subtitles.py srt "<words copy>" --out "<work>/subtitles/<timeline>.uk.srt" \
-  --max-chars ${user_config.subtitle_max_chars} --max-cps ${user_config.subtitle_max_cps}
+  --max-chars <subtitle_max_chars> --max-cps <subtitle_max_cps>
 ```
 
 Rules it applies: a cue ends at a sentence end, a pause over 0.6 s, or a clause comma once it's long enough; ≤ 2 lines × 42 characters, balanced, never ending a line on «в, у, і, з, на, що, не…»; ≥ 1 s on screen, ≤ 7 s, stretched toward 17 characters/s when the next cue allows; ≥ 2 frames between cues. Time 0 = the first frame of the timeline, which is what YouTube expects. Report the fast-speech warnings with their timecodes; Read 10–15 cues at the start, middle and end.
@@ -66,10 +61,10 @@ Into Resolve (ask; useful to review subtitles in context):
 
 ## 4. Animated Shorts captions (`shorts`)
 
-On a vertical timeline (from `shorts-cutdown`). Style: 2–4 words in `${user_config.brand_font}` `${user_config.brand_font_style}`, white with a dark outline, the spoken word in `${user_config.brand_accent_color}`, placed at ~36 % from the bottom so YouTube's buttons and description don't cover it.
+On a vertical timeline (from `shorts-cutdown`). Style: 2–4 words in `<brand_font>` `<brand_font_style>`, white with a dark outline, the spoken word in `<brand_accent_color>`, placed at ~36 % from the bottom so YouTube's buttons and description don't cover it.
 
 1. Words for the Short (step 1 on the Short's timeline), text pass (step 2).
-2. `python3 ${CLAUDE_SKILL_DIR}/scripts/subtitles.py captions "<words copy>" --out "<work>/shorts/<short>-captions.json" --max-words ${user_config.shorts_caption_words}`
+2. `python3 ${CLAUDE_SKILL_DIR}/scripts/subtitles.py captions "<words copy>" --out "<work>/shorts/<short>-captions.json" --max-words <shorts_caption_words>`
 3. One Fusion composition for all captions on the `Titles` track at the Short's first frame (`tl.InsertFusionCompositionIntoTimeline()`, inserted and moved as in `fusion-motion-graphics` §3 step 4). Its length is the *Standard generator duration* preference and the API can't trim: if the item is shorter than the Short, ask the user to drag its end to the end of the timeline (or raise the preference and re-insert) before building.
 4. Spec and build:
    `python3 ${CLAUDE_SKILL_DIR}/scripts/subtitles.py fusion "<captions>" --item-start <item.GetStart()> --comp-start <comp start> --width <w> --height <h> --font … --style … --text … --accent … --out "<work>/shorts/<short>-captions-spec.json"`

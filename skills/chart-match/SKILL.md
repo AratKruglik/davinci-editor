@@ -6,18 +6,13 @@ argument-hint: "[scene or color group name]"
 arguments: [scene]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_docs"
   - "Bash(python3 *chart_match.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # ColorChecker match
@@ -36,7 +31,7 @@ The bundled math decodes **Apple Log (Rec.2020 gamut) only**. Check the clip for
 
 ## 1. Find the chart frame
 
-The user marks the chart frame with a **Sand** marker (color from `${user_config.marker_colors}`, task `chart`) on the clip in the media pool, so it is tied to the footage and visible from any timeline.
+The user marks the chart frame with a **Sand** marker (color from `<marker_colors>`, task `chart`) on the clip in the media pool, so it is tied to the footage and visible from any timeline.
 
 1. Read `clip.GetMarkers()` for the clips of the scene and keep the Sand markers (skip ones whose `customData` is `claude:done:chart-match:*`). Also accept a timeline/clip marker named or noted `chart` / `таблиця` as a fallback.
 2. Several → one per scene; pick the one for `$scene`. None → ask the user to put a Sand marker on a frame where the chart is sharp, flat-lit, fills ≥ 1/6 of the frame and has no glare (don't place it yourself: user marker colors are theirs; Claude's own markers are Cream only).
@@ -65,11 +60,11 @@ finally:
 result = {"ok": ok, "restored": item.GetCurrentVersion()}
 ```
 
-`BASE_TEMPLATE` is the base DRX for this log version from `${user_config.templates_dir}`. Confirm `restored` equals `before`.
+`BASE_TEMPLATE` is the base DRX for this log version from `<templates_dir>`. Confirm `restored` equals `before`.
 
 `item.ExportFrame` (21.1.2, `resolve-core` §10) renders the item's frame with the version loaded on it, at full resolution (`.tif` 16-bit), and leaves the playhead alone; don't add `maxDimension`, the PNG coordinates are used on the TIF. Older Resolve: put the playhead on `item.GetStart() + off` and use `project.ExportCurrentFrameAsStill(path)` for both files instead; it renders whatever is under the playhead, so a playhead off the item gives a black still.
 
-`work` = `${user_config.work_dir}/<project name>`.
+`work` = `<work_dir>/<project name>`.
 
 ## 3. Locate the patches
 

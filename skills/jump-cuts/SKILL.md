@@ -6,6 +6,7 @@ argument-hint: "[timeline] [all|markers]"
 arguments: [timeline, scope]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -17,12 +18,6 @@ allowed-tools:
   - "Bash(python3 *tc.py *)"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Jump cuts
@@ -33,7 +28,7 @@ Edit memory (`resolve-core` §11): learn at the start, read this skill's rules b
 
 A jump cut is a join inside one shot: same clip, same framing, the speaker's head snaps to a new place. Most of them need nothing. The skill looks at each join and picks the lightest treatment that works, instead of punching in on every second segment.
 
-Script: `${CLAUDE_SKILL_DIR}/scripts/jump_cuts.py` (selftest: `python3 ${CLAUDE_SKILL_DIR}/scripts/jump_cuts.py selftest`). It owns `<work>/jump/joins.json`: every decision and every scale comes from it, never from a hand edit of the JSON. Resolve scripts: [reference.md](reference.md). Settings: threshold `${user_config.jump_diff_threshold}`, punch-in scale `${user_config.punch_in_scale}`.
+Script: `${CLAUDE_SKILL_DIR}/scripts/jump_cuts.py` (selftest: `python3 ${CLAUDE_SKILL_DIR}/scripts/jump_cuts.py selftest`). It owns `<work>/jump/joins.json`: every decision and every scale comes from it, never from a hand edit of the JSON. Resolve scripts: [reference.md](reference.md). Settings: threshold `<jump_diff_threshold>`, punch-in scale `<punch_in_scale>`.
 
 ## The ladder
 
@@ -53,7 +48,7 @@ A segment keeps 100 % when it is shorter than 2 s (a size jump every second is w
 
 ## 1. Inputs
 
-`work` = `${user_config.work_dir}/<project name>`. Remember the user's current timeline (name, `GetUniqueId()`); make `$timeline` current.
+`work` = `<work_dir>/<project name>`. Remember the user's current timeline (name, `GetUniqueId()`); make `$timeline` current.
 
 1. The A-roll or Voice track is locked → stop and say so; never unlock it (in `edit-episode` this skill runs before the sound lock).
 2. Timeline dump (`resolve-core/reference.md#timeline-dump`) → `<work>/timeline-<timeline>.json`.
@@ -63,7 +58,7 @@ A segment keeps 100 % when it is shorter than 2 s (a size jump every second is w
      [--fixed-transform <item id> ...] [--source-offset <append calibration offset>] --out "<work>/jump/joins.json"
    ```
    `"joins": 0` → nothing to treat; say so and stop. `"transcripts": 0` → check the path first; really none → `roll` is off for every join (`roll_range` null); say so in the report and go on.
-5. `$scope markers`: for every treatable join whose marker note lacks the user's `jump`, run `jump_cuts.py decide "<work>/jump/joins.json" --join <id> --decision leave --scale ${user_config.punch_in_scale}` now; those joins are not measured or looked at.
+5. `$scope markers`: for every treatable join whose marker note lacks the user's `jump`, run `jump_cuts.py decide "<work>/jump/joins.json" --join <id> --decision leave --scale <punch_in_scale>` now; those joins are not measured or looked at.
 
 ## 2. Measure and look
 
@@ -71,7 +66,7 @@ Only joins whose row in `jump_cuts.py table "<work>/jump/joins.json"` has `cover
 
 1. Export the frame before and the frame of each join ([reference.md](reference.md#export-frames)), up to 40 joins per call, to `<work>/jump/<id>-a.tif` and `<id>-b.tif`. The TIFs are for measuring only. Needs Resolve 21.1.2 (`resolve-core` §10). Older: skip the export and step 2, pass no `--diff`, and say in the report that nothing was measured.
 2. `python3 ${CLAUDE_SKILL_DIR}/scripts/jump_cuts.py diff "<a.tif>" "<b.tif>"` → `diff` (whole frame, 0..1) and `max_cell` (the most changed of 8 × 8 cells: a small `diff` with a large `max_cell` is a head that moved on a still background).
-3. Joins with `diff` ≥ `${user_config.jump_diff_threshold}` (all treatable joins when nothing was measured): look at both frames with `get_image` (`source` "timeline", `timecode` of the join's `tc` and of one frame earlier; `roi_*` around the face when it is small in the frame) and note
+3. Joins with `diff` ≥ `<jump_diff_threshold>` (all treatable joins when nothing was measured): look at both frames with `get_image` (`source` "timeline", `timecode` of the join's `tc` and of one frame earlier; `roi_*` around the face when it is small in the frame) and note
    - `--blink left|right`: eyes closed or half closed on the last frame before (`left`) or the first after (`right`);
    - `--mouth left|right`: the mouth caught mid-move on that frame;
    - `--pose`: `same` (head and shoulders in place, only the face changed), `shifted` (the head moved), `different` (posture, hands or framing changed);
@@ -85,8 +80,8 @@ Only joins whose row in `jump_cuts.py table "<work>/jump/joins.json"` has `cover
 
 ## 3. Decide
 
-1. `python3 ${CLAUDE_SKILL_DIR}/scripts/jump_cuts.py classify "<work>/jump/joins.json" --threshold <threshold> --scale ${user_config.punch_in_scale}`
-2. For every `roll`, pick `k` (negative = earlier). The frames a roll would bring in are in the removed pause, so they are not on the timeline: look at the source clip with `get_thumbnails` (`source` "media_pool_clip", `clip_name`, `start` / `end` as frame offsets). The row's `source.left_last` + k is the new last frame before the cut and `source.right_first` + k the new first frame after it, for k inside `roll_range`. Take the smallest |k| where the eyes are open and the mouth is at rest on both; none → `decide … --decision punch`. Record it: `jump_cuts.py decide "<work>/jump/joins.json" --join <id> --decision roll --k <k> --scale ${user_config.punch_in_scale}`.
+1. `python3 ${CLAUDE_SKILL_DIR}/scripts/jump_cuts.py classify "<work>/jump/joins.json" --threshold <threshold> --scale <punch_in_scale>`
+2. For every `roll`, pick `k` (negative = earlier). The frames a roll would bring in are in the removed pause, so they are not on the timeline: look at the source clip with `get_thumbnails` (`source` "media_pool_clip", `clip_name`, `start` / `end` as frame offsets). The row's `source.left_last` + k is the new last frame before the cut and `source.right_first` + k the new first frame after it, for k inside `roll_range`. Take the smallest |k| where the eyes are open and the mouth is at rest on both; none → `decide … --decision punch`. Record it: `jump_cuts.py decide "<work>/jump/joins.json" --join <id> --decision roll --k <k> --scale <punch_in_scale>`.
 3. `jump_cuts.py table "<work>/jump/joins.json"` → show it in the user's language: TC, what was removed, difference, decision, scale left → right, reason. List the edit-memory rules applied.
 4. One approval round. Each change of the user: `decide … --join <id> --decision leave|roll|smooth-cut|punch|cover`. The script refuses a `punch` it can't give two different scales and a `roll` outside the range: tell the user why instead of forcing it. After their changes run `classify` again (it keeps every `decide` and recomputes the rest, so a join that had turned into `cover` gets its punch-in back when the blocker is gone) and show the rows that changed.
 
@@ -126,7 +121,7 @@ Next in `edit-episode`: sound (`voice-isolation`). B-roll over the `cover` marke
 
 - Change the original timeline, or apply anything before the user's yes.
 - Roll a join with a `claude:split` marker, roll a cut into a word, or roll the picture without its sound.
-- Punch in on a segment shorter than 2 s, on an item with its own transform, or by a scale other than `${user_config.punch_in_scale}`.
+- Punch in on a segment shorter than 2 s, on an item with its own transform, or by a scale other than `<punch_in_scale>`.
 - Place B-roll or any other item: `cover` is advice.
 - Edit `joins.json` by hand, unlock a track, or delete a marker that isn't Cream `claude:jump:*`.
 - Leave the copy current when the user had another timeline open and didn't ask for it.

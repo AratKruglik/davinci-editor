@@ -6,6 +6,7 @@ argument-hint: "[timeline] [auto|markers]"
 arguments: [timeline, scope]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -14,12 +15,6 @@ allowed-tools:
   - "Bash(python3 *tc.py *)"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Split edits (J and L)
@@ -55,14 +50,14 @@ A proposal that fails any of them is rejected with the reason, and the user sees
 4. Not mid-word: the shortened side keeps ≥ 0.15 s (`--handle-ms 150`) between the new boundary and the nearest word.
 5. Sync: after the build, every Voice item sits exactly under the A-roll item of its clip (`verify`).
 
-Craft defaults from the plugin config (starting values; the user tunes them after a few episodes): J lead `${user_config.split_j_lead_frames}`, L tail `${user_config.split_l_tail_frames}`, max shift `${user_config.split_max_frames}` (more is a scene overlap, not a cut), fade `${user_config.split_fade_frames}`, at most `${user_config.split_max_in_row}` split edits in a row. When the user asks to break a rule below, do it and say what it costs:
+Craft defaults from the settings (starting values; the user tunes them after a few episodes): J lead `<split_j_lead_frames>`, L tail `<split_l_tail_frames>`, max shift `<split_max_frames>` (more is a scene overlap, not a cut), fade `<split_fade_frames>`, at most `<split_max_in_row>` split edits in a row. When the user asks to break a rule below, do it and say what it costs:
 - J fits the start of a new thought or chapter, L the end of a thought or a reaction.
 - Voice shifts stay shorter than ambience or music shifts: a voice detached from its face shows.
 - No split next to a transition (Cocoa) or a zoom (Pink) within 1 s: the viewer gets two changes at once. Automatic candidates there are rejected; a user marker there is kept with a warning.
 
 ## The user's markers
 
-No color of its own (all 16 are taken): **Cocoa** (`transition` in `${user_config.marker_colors}`) with a note:
+No color of its own (all 16 are taken): **Cocoa** (`transition` in `<marker_colors>`) with a note:
 
 | Note | Meaning |
 |---|---|
@@ -81,7 +76,7 @@ Cocoa without these words stays a MotionVFX transition (`marker-edit`). The mark
 
 ## 1. Connect and read
 
-1. `resolve-core`: connection, say the project and timeline names, save the project. `work` = `${user_config.work_dir}/<project>`.
+1. `resolve-core`: connection, say the project and timeline names, save the project. `work` = `<work_dir>/<project>`.
 2. Append calibration (`resolve-core/reference.md#append-calibration`) once per session: `endFrame` inclusivity and the source offset.
 3. Fresh timeline dump (`resolve-core/reference.md#timeline-dump`, it carries `left_offset` / `right_offset` and the timeline markers) to `<work>/timeline-<name>.json`. Transcripts in `<work>/transcripts/` (none → run `uk-transcribe`).
 
@@ -89,9 +84,9 @@ Cocoa without these words stays a MotionVFX transition (`marker-edit`). The mark
 
 ```bash
 python3 ${CLAUDE_SKILL_DIR}/scripts/split_edits.py joins --dump "<work>/timeline-<name>.json" --transcripts "<work>/transcripts" \
-  --cuts "<work>/cuts.json" --source-offset <calibration offset> --colors "${user_config.marker_colors}" \
-  --previous "<work>/split-plan.json" --j-lead ${user_config.split_j_lead_frames} --l-tail ${user_config.split_l_tail_frames} \
-  --max ${user_config.split_max_frames} --fade ${user_config.split_fade_frames} --max-in-row ${user_config.split_max_in_row} \
+  --cuts "<work>/cuts.json" --source-offset <calibration offset> --colors "<marker_colors>" \
+  --previous "<work>/split-plan.json" --j-lead <split_j_lead_frames> --l-tail <split_l_tail_frames> \
+  --max <split_max_frames> --fade <split_fade_frames> --max-in-row <split_max_in_row> \
   --out "<work>/split-plan.json"
 ```
 

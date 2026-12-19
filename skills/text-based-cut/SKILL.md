@@ -6,6 +6,7 @@ argument-hint: "[bin path] [gentle|normal|tight]"
 arguments: [scope, pace]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -15,17 +16,11 @@ allowed-tools:
   - "Bash(python3 *split_edits.py *)"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Text-based rough cut
 
-Follow `resolve-core` first. Scope: `$scope` (default `${user_config.footage_bin}`). Pace: `$pace` (default `normal`).
+Follow `resolve-core` first. Scope: `$scope` (default `<footage_bin>`). Pace: `$pace` (default `normal`).
 
 Edit memory (`resolve-core` §11): learn at the start, read this skill's rules before the plan, and take a snapshot as the last step of every write.
 
@@ -33,13 +28,13 @@ Principle: the script proposes, the editor decides. Nothing is cut without the u
 
 ## 0. Inputs
 
-`work` = `${user_config.work_dir}/<project name>`. Transcripts must exist in `<work>/transcripts/*.json` (format from `uk-transcribe`). Missing or stale → run the `uk-transcribe` skill first.
+`work` = `<work_dir>/<project name>`. Transcripts must exist in `<work>/transcripts/*.json` (format from `uk-transcribe`). Missing or stale → run the `uk-transcribe` skill first.
 
 Ask the clip order if more than one clip: by file name (default), by Start TC, or a user list. Write it down; assembly follows it.
 
 ## 1. The user's markers
 
-The user's own markers outrank every automatic suggestion (color map in `${user_config.marker_colors}`):
+The user's own markers outrank every automatic suggestion (color map in `<marker_colors>`):
 - **Red** = cut: a point marker cuts the phrase/take around it (bounds from the transcript), a marker with duration cuts exactly that range;
 - **Green** = keep / best take: protects the phrase or range; among repeats of a phrase, the Green take wins;
 - **Yellow** = doubt: Claude proposes options and asks; never decides alone.
@@ -48,11 +43,11 @@ Read them from the media pool clips (`clip.GetMarkers()`, frames from clip start
 
 ## 2. Mechanical candidates
 
-Pace presets (pause threshold / handle): `gentle` 1200 / 200 ms, `normal` ${user_config.pause_threshold_ms} / ${user_config.cut_handle_ms} ms, `tight` 450 / 80 ms (below the 0.15 s rule of §3 on purpose: Shorts only). Where a cut pause follows the end of a sentence the script keeps 400 ms of it (`--sentence-ms`), not two handles: the beat after a finished thought.
+Pace presets (pause threshold / handle): `gentle` 1200 / 200 ms, `normal` <pause_threshold_ms> / <cut_handle_ms> ms, `tight` 450 / 80 ms (below the 0.15 s rule of §3 on purpose: Shorts only). Where a cut pause follows the end of a sentence the script keeps 400 ms of it (`--sentence-ms`), not two handles: the beat after a finished thought.
 
 ```bash
 python3 ${CLAUDE_SKILL_DIR}/scripts/cut_candidates.py analyze "<work>/transcripts" --out "<work>/cuts.json" \
-  --fillers "${user_config.filler_words}" --soft-fillers "${user_config.soft_filler_words}" --pause-ms <ms> --handle-ms <ms> \
+  --fillers "<filler_words>" --soft-fillers "<soft_filler_words>" --pause-ms <ms> --handle-ms <ms> \
   --markers "<work>/markers.json"
 ```
 
@@ -100,8 +95,8 @@ It refuses while any `review` remains, drops slivers that contain no speech, and
 
 ```bash
 python3 ${CLAUDE_SKILL_DIR}/../split-edits/scripts/split_edits.py joins --rough "<work>/plan.json" --frames "<work>/clip-frames.json" \
-  --transcripts "<work>/transcripts" --cuts "<work>/cuts.json" --j-lead ${user_config.split_j_lead_frames} --l-tail ${user_config.split_l_tail_frames} \
-  --max ${user_config.split_max_frames} --fade ${user_config.split_fade_frames} --max-in-row ${user_config.split_max_in_row} --out "<work>/split-plan.json"
+  --transcripts "<work>/transcripts" --cuts "<work>/cuts.json" --j-lead <split_j_lead_frames> --l-tail <split_l_tail_frames> \
+  --max <split_max_frames> --fade <split_fade_frames> --max-in-row <split_max_in_row> --out "<work>/split-plan.json"
 ```
 
 Offer its proposals (J/L, frames, words around the join, reason; rejected ones with reasons) as one more approval round, as `split-edits` §3 describes; set each `decision` and run `split_edits.py audio "<work>/split-plan.json" --out "<work>/split-audio.json"`. No proposals or all `keep` → skip; Voice mirrors A-roll as usual.

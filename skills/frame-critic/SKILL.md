@@ -5,6 +5,7 @@ when_to_use: After fusion-motion-graphics, tutorial-zooms, subtitles-uk (shorts 
 argument-hint: "[timeline] [all|<owner skill>]"
 arguments: [timeline, scope]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -14,12 +15,6 @@ allowed-tools:
   - "Bash(python3 *placed.py *)"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Frame critic
@@ -43,7 +38,7 @@ The critic looks at what the skills placed and says what is wrong, with numbers 
    Each element has `id` (`<owner>/<item_id>`, or `<owner>/<item_id>#<part>` for one of several elements inside one item: the captions of a Short's comp, the zooms of one clip), `kind` (`lower-third`, `callout`, `kinetic`, `counter`, `zoom`, `caption`, `pip`), `owner`, `spec`, `track`, `text`, `scale` and absolute frames `start`, `full` (fully in), `mid`, `hold_end`, `gone`, `end`. Frames follow the item when it was moved since it was placed. Report its `notes` (ledger entries no longer on the timeline, moved items, whole items trimmed by hand). Items that are not in the ledger belong to the user (`owner: user`): never measure, judge or report them.
 5. ```bash
    python3 ${CLAUDE_SKILL_DIR}/scripts/critic.py check "<work>/critic/elements.json" "<work>/timeline-<timeline>.json" \
-     --zoom-max ${user_config.zoom_max_scale} --cps-max ${user_config.subtitle_max_cps} --chars-max ${user_config.subtitle_max_chars} \
+     --zoom-max <zoom_max_scale> --cps-max <subtitle_max_cps> --chars-max <subtitle_max_chars> \
      [--rules <numeric rules file>] [--changed <element id> ... | --scope $scope] --out "<work>/critic-<timeline>.json"
    ```
    It writes the timeline `state`, the findings and the `verdict`. A new critic run calls `check` without `--changed`: it starts at round 1 and, for `all`, drops every earlier finding. With a `$scope` other than `all` it also passes `--scope $scope`: the measured and seen findings (§2–§3) of the other owners' elements stay, since this run doesn't look at them again; their round doesn't carry over. Only the re-check after an owner fix (§4) passes `--changed`. Kinds: `short-hold` (fully visible less than 0.5 s + characters / 14, at least 3 s for a lower third), `overlap` (two text elements on screen at once; a callout may sit over another title), `near-cut` (an edge closer than 6 frames to an A-roll / Screen cut; not for zooms and PiP, whose edges are those cuts), `zoom-scale`, `cps`, `chars`. Rules of every owner: `python3 ${CLAUDE_SKILL_DIR}/../edit-memory/scripts/memory.py rules --format youtube|shorts --memory "<M>" > "<work>/critic/rules.json"` (`M` and the format as in `resolve-core` §11); `check` uses only the numeric ones (`hold_extra_s`, `max_scale`). Pass `--rules` when that list isn't empty.
@@ -74,7 +69,7 @@ For each element in scope: `get_image` (`source` "timeline", `timecode` of `full
 
 - `covers-face`: text over a face. Find the face zone on the frame (a round camera can be baked into a screen recording, so take it from the picture, not from the PiP track) and keep it as frame fractions per clip in `<work>/critic/faces.json` so later rounds reuse it.
 - `covers-demo`: text over the part of the screen the speaker is talking about at that moment, from `<work>/words-<timeline>.json` (`timeline_map.py words`, `resolve-core` §4). No transcript for this timeline: skip this check and say so.
-- `glyph`: boxes instead of letters, or a face other than `${user_config.brand_font}`.
+- `glyph`: boxes instead of letters, or a face other than `<brand_font>`.
 - `contrast`: text hard to read against what is behind it.
 - `inconsistent`: elements of one `kind` differ in position, size or motion. `get_thumbnails` (`source` "timeline", `start`/`end` around each element, `count` up to 48) over all elements of that kind.
 

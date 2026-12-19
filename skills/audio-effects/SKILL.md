@@ -5,16 +5,11 @@ when_to_use: User wants music to sound like it plays live in the room / at a con
 argument-hint: "[live|room|pan|no-vocals|expander] [selected | track name]"
 arguments: [effect, target]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "Bash(python3 *memory.py *)"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Audio effects
@@ -93,7 +88,7 @@ Never fake the sweep by blading the clip into stepped pan segments: that is a st
 
 1. Probe a music item once: `{k: v for k, v in item.GetProperties().items() if "Remix" in k or "Stem" in k}` and `search_scripting_api("Remix|Stem")`. A key exists → set it, re-read, and tell the user its name and values in the report (don't write it into plugin files).
 2. Otherwise (21.1.x) by hand: select the music clip → Inspector → Audio → Music Remixer on → Voice muted (slider to 0); still busy under speech → Drums muted too. Studio only; it analyses the clip the first time, wait for it.
-3. Compare with the alternative first if the song is just too loud: `audio-finish` music level (`${user_config.music_bed_lufs}`). Instrumental tracks need neither; `sound-design` prefers them.
+3. Compare with the alternative first if the song is just too loud: `audio-finish` music level (`<music_bed_lufs>`). Instrumental tracks need neither; `sound-design` prefers them.
 
 ### expander
 

@@ -6,6 +6,7 @@ argument-hint: "[timeline]"
 arguments: [timeline]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -15,12 +16,6 @@ allowed-tools:
   - "Bash(python3 *placed.py *)"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Tutorial zooms
@@ -29,7 +24,7 @@ Follow `resolve-core` first. Timeline: `$timeline` (default current).
 
 Edit memory (`resolve-core` §11): learn at the start, read this skill's rules before the plan (`max_scale` caps every zoom below `zoom_max_scale`), and take a snapshot as the last step of every write.
 
-Script: `${CLAUDE_SKILL_DIR}/scripts/zooms.py` (selftest: `python3 ${CLAUDE_SKILL_DIR}/scripts/zooms.py selftest`). Settings: default scale `${user_config.zoom_default_scale}`, max `${user_config.zoom_max_scale}`, ease `${user_config.zoom_ease_s}` s.
+Script: `${CLAUDE_SKILL_DIR}/scripts/zooms.py` (selftest: `python3 ${CLAUDE_SKILL_DIR}/scripts/zooms.py selftest`). Settings: default scale `<zoom_default_scale>`, max `<zoom_max_scale>`, ease `<zoom_ease_s>` s.
 
 Principle: a zoom answers "where do I look?" exactly when the speaker says it. Late, too strong or too frequent zooms make viewers seasick and hide context they need.
 
@@ -79,7 +74,7 @@ Then run `frame-critic <timeline> tutorial-zooms`.
 
 ## 3. Fix from frame-critic
 
-`frame-critic` hands over findings whose `fix.skill` is `tutorial-zooms`: element id (`tutorial-zooms/<item_id>#<zoom id>`), kind, TC, message and `fix.change` (a scale at most `${user_config.zoom_max_scale}`, a zoom center away from the edge).
+`frame-critic` hands over findings whose `fix.skill` is `tutorial-zooms`: element id (`tutorial-zooms/<item_id>#<zoom id>`), kind, TC, message and `fix.change` (a scale at most `<zoom_max_scale>`, a zoom center away from the edge).
 
 1. In `<work>/zooms/<item>.json` change only that zoom (`scale`, or `region` from the same still), re-run `zooms.py plan` and report its warnings.
 2. Re-apply on the same item, never by hand in Resolve: rebuild the `ZOOM` keys (§1 build step 3), verify (step 4), re-record the item (step 5: drop, then every row).
@@ -87,6 +82,6 @@ Then run `frame-critic <timeline> tutorial-zooms`.
 
 ## Never
 
-- Zoom beyond `${user_config.zoom_max_scale}`, across an edit point, or with a black edge in frame.
+- Zoom beyond `<zoom_max_scale>`, across an edit point, or with a black edge in frame.
 - Change an item's existing Fusion comp that isn't Claude's `ZOOM`, or its Inspector transform.
 - Zoom on more than every ~10 s on average without the user asking; propose dropping the weakest instead.

@@ -5,16 +5,11 @@ when_to_use: New or rough-cut timeline needs the standard track structure, a tra
 argument-hint: "[setup|add <role>|recolor|lock <stage>|unlock <stage>|cleanup]"
 arguments: [action, target]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "Bash(python3 *memory.py *)"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Track layout by role
@@ -23,11 +18,11 @@ Follow `resolve-core` first. Action: `$action` (default `setup`). Target: `$targ
 
 Edit memory (`resolve-core` §11): learn at the start, read this skill's rules before the plan, and take a snapshot as the last step of every write.
 
-## Layout (from plugin config)
+## Layout (from settings)
 
-Video, bottom to top — order matters, higher tracks cover lower ones: `${user_config.video_tracks}`
-Audio, top to bottom: `${user_config.audio_tracks}`
-Never deleted, even when empty: `${user_config.protected_tracks}`
+Video, bottom to top — order matters, higher tracks cover lower ones: `<video_tracks>`
+Audio, top to bottom: `<audio_tracks>`
+Never deleted, even when empty: `<protected_tracks>`
 
 Each entry is `Name:ClipColor`. On-demand roles and their clip colors: Screen (above A-roll):Navy, PiP (above Screen):Violet, B-roll 2 / Titles 2: same as base role, Voice 2:Lime, Ambience:Olive, Subtitles UA (subtitle track).
 
@@ -65,7 +60,7 @@ Only `create=True` for roles that belong on top (Titles 2, B-roll 2 when nothing
 
 ## setup
 
-1. Timeline template: if `${user_config.track_template}` is set (a `.drt` exported from an empty timeline the user styled once — names, header colors, order), create new timelines with `mp.ImportTimelineFromFile(path)` and rename. Whether `.drt` keeps header colors is unverified — check once and tell the user.
+1. Timeline template: if `<track_template>` is set (a `.drt` exported from an empty timeline the user styled once — names, header colors, order), create new timelines with `mp.ImportTimelineFromFile(path)` and rename. Whether `.drt` keeps header colors is unverified — check once and tell the user.
 2. Otherwise on an **empty** timeline: add tracks up to the configured count and name them in order. On a timeline that already has clips: only rename tracks whose content clearly matches a role (ask when unsure), add missing roles on top only if their place is on top, and list the rest for the user to add manually.
 3. Look ahead before placing content: transcript type and markers tell what this episode needs (Purple → Screen and PiP, overlapping Fuchsia → B-roll 2, two speakers → Voice 2, Lavender/Sky with room tone → Ambience). Create those tracks now, in order.
 4. Verify by reading back every track name and report the final layout table (index, type, name, clip count).

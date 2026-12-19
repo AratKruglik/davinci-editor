@@ -5,17 +5,12 @@ when_to_use: User put markers on footage or a timeline and wants Claude to act o
 argument-hint: "[stage A|B|C|D] [timeline name]"
 arguments: [stage, timeline]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "Bash(python3 *catalog.py *)"
   - "Bash(python3 *memory.py *)"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Edit by markers
@@ -28,7 +23,7 @@ The user marks material while watching; a marker's **color is the task type**, i
 
 ## Color map
 
-Configured in `${user_config.marker_colors}` (`Color=task` pairs). Defaults and the skill that does the work:
+Configured in `<marker_colors>` (`Color=task` pairs). Defaults and the skill that does the work:
 
 | Color | Task | Point marker | Marker with duration | Skill | Status |
 |---|---|---|---|---|---|
@@ -62,7 +57,7 @@ Stages (for `edit-episode`): A — Sand; B — Red, Green, Yellow, Purple, Fuchs
 ## 1. Read markers on all three levels
 
 With `run_script` (batch per bin / track if large):
-- media pool clips in `${user_config.footage_bin}` (and the bins the user names): `clip.GetMarkers()` → `{frame: {color, name, note, duration, customData}}`, frame relative to clip start — used before the cut (stages A/B);
+- media pool clips in `<footage_bin>` (and the bins the user names): `clip.GetMarkers()` → `{frame: {color, name, note, duration, customData}}`, frame relative to clip start — used before the cut (stages A/B);
 - timeline: `tl.GetMarkers()`, frame relative to `tl.GetStartFrame()` — used after the cut;
 - timeline items: `item.GetMarkers()` for video and audio items, frame relative to the item's media (verify on the first marker by comparing with the viewer timecode the user sees).
 

@@ -5,6 +5,7 @@ when_to_use: User wants YouTube chapters, timestamps for the description, a tabl
 argument-hint: "[timeline]"
 arguments: [timeline]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -14,12 +15,6 @@ allowed-tools:
   - "Bash(python3 *tc.py *)"
   - "Read"
   - "Bash(python3 *memory.py *)"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Chapters

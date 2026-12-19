@@ -5,21 +5,16 @@ when_to_use: User wants to clean dialogue from noise, hum, room echo or backgrou
 argument-hint: "[track number | selected] [amount 0-100]"
 arguments: [target, amount]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "Bash(python3 *memory.py *)"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # AI Voice Isolation
 
-Follow `resolve-core` first. Target: `$target` (default: the Voice track, plus Voice 2 if present). Strength: `$amount` (default `${user_config.voice_isolation_amount}`).
+Follow `resolve-core` first. Target: `$target` (default: the Voice track, plus Voice 2 if present). Strength: `$amount` (default `<voice_isolation_amount>`).
 
 Edit memory (`resolve-core` §11): learn at the start, read this skill's rules before the plan, and take a snapshot as the last step of every write.
 

@@ -5,6 +5,7 @@ when_to_use: Before any final render or upload, after late edits, when the user 
 argument-hint: "[timeline] [youtube|shorts]"
 arguments: [timeline, target]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -15,12 +16,6 @@ allowed-tools:
   - "Bash(python3 *critic.py *)"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Pre-delivery QC
@@ -36,7 +31,7 @@ This skill only looks. It doesn't trim, delete, relink or move anything: every f
 ## 1. Timeline checks
 
 1. Timeline dump (`resolve-core/reference.md#timeline-dump`).
-2. Expected format: `youtube` → the episode's own settings (report them: UHD 3840×2160 or 1920×1080, fps); `shorts` → `${user_config.shorts_resolution}`, same fps.
+2. Expected format: `youtube` → the episode's own settings (report them: UHD 3840×2160 or 1920×1080, fps); `shorts` → `<shorts_resolution>`, same fps.
 3. ```bash
    python3 ${CLAUDE_SKILL_DIR}/scripts/qc.py check "<dump>" --expect-width <w> --expect-height <h> --expect-fps <fps> --out "<work>/qc-<timeline>.json"
    ```
@@ -51,7 +46,7 @@ This skill only looks. It doesn't trim, delete, relink or move anything: every f
   Each finding in it with severity `error` becomes a finding `look` (error) with its `tc` and message plus the owner and change from its `fix`. Exit 1 (the timeline changed since the check, on any track, or an owner re-recorded the ledger after it) → also a finding `critic-stale` (warn, with its `checked_at`), and each `look` from the file says the check predates the last edit; the errors still count.
 - **Subtitles / chapters** (`youtube`): `<work>/subtitles/<timeline>.uk.srt` exists and is newer than the last edit (else finding `subtitles-stale`); `<work>/chapters.json` passes `python3 ${CLAUDE_SKILL_DIR}/../chapters-markers/scripts/chapters.py check …` with the current duration.
 - **Loudness:** if `audio-finish` measured this timeline after the last audio change, reuse its numbers (say from when). Otherwise run its §4 measurement exactly as written there (record and restore the render format, add only your own audio-only job, delete only that job) and
-  `python3 ${CLAUDE_SKILL_DIR}/../audio-finish/scripts/loudness.py measure "<work>/audio/mix-check.wav" --target ${user_config.loudness_target_lufs} --ceiling ${user_config.true_peak_db}`.
+  `python3 ${CLAUDE_SKILL_DIR}/../audio-finish/scripts/loudness.py measure "<work>/audio/mix-check.wav" --target <loudness_target_lufs> --ceiling <true_peak_db>`.
   More than ±1 LU off or a peak over the ceiling → finding `loudness` (error); the fix is `audio-finish`, not this skill. On 21.1.2, to say *which* clip is off, add `item.AnalyzeAudioLevels("YouTube")` → `{"Integrated", "TruePeak"}` of the Voice and Music items to the message (no render; per item only, never a substitute for the mix value).
 
 Record every finding from this section in the same file, so `deliver` gates on one verdict:

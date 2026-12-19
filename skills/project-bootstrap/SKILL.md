@@ -5,21 +5,16 @@ when_to_use: User starts a new video, episode or shoot, wants a new Resolve proj
 argument-hint: "[project name] [footage folder] [horizontal|vertical]"
 arguments: [name, source, format]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "Bash(ls *)"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Project bootstrap
 
-Follow `resolve-core` §1 (connect). Project: `$name`. Footage folder: `$source` (ask if empty). Format: `$format` (default `${user_config.timeline_format}`).
+Follow `resolve-core` §1 (connect). Project: `$name`. Footage folder: `$source` (ask if empty). Format: `$format` (default `<timeline_format>`).
 
 Settings that can't change later (frame rate once a timeline exists, resolution of existing timelines) are set **before** importing or creating timelines. That's why this skill runs first.
 
@@ -37,7 +32,7 @@ Running the skill twice must not duplicate anything: reuse bins that exist (matc
 
 | Bin | What goes there | How to tell |
 |---|---|---|
-| `01_Footage/A-Roll` (= `${user_config.footage_bin}`) | camera takes of the presenter | video from the camera (iPhone: `IMG_*.MOV`, Apple metadata) |
+| `01_Footage/A-Roll` (= `<footage_bin>`) | camera takes of the presenter | video from the camera (iPhone: `IMG_*.MOV`, Apple metadata) |
 | `01_Footage/B-Roll` | cutaways | a subfolder or names the user points out |
 | `01_Footage/Screen` | screen recordings | names like `Screen Recording`, `Запис екрана`, `CleanShot`, OBS; computer resolutions (2880×1800, 3024×1964…); no camera metadata |
 | `02_Sound/Voice` | external mic / recorder audio | `.wav`/`.m4a` next to the takes |
@@ -45,8 +40,8 @@ Running the skill twice must not duplicate anything: reuse bins that exist (matc
 | `03_Assets/Graphics`, `03_Assets/Templates` | logos, images, DRX/DRT | images, `.drx`, `.drt` |
 | `04_Render`, `05_Thumbnails`, `Edit` | empty | — |
 
-3. Timeline settings from the format, at `${user_config.timeline_fps}` fps:
-   - `horizontal`: `${user_config.timeline_resolution}` (default 3840×2160);
+3. Timeline settings from the format, at `<timeline_fps>` fps:
+   - `horizontal`: `<timeline_resolution>` (default 3840×2160);
    - `vertical`: the same swapped (2160×3840) — Shorts/Reels; mention that `shorts-cutdown` will later make vertical timelines from a horizontal project, so a vertical *project* is only for vertical-first shoots.
    Read the camera clips' frame rate from the file names/metadata if possible; if it differs from the configured fps, ask which wins (mixed rates get retimed).
 4. Show the plan (project name, settings, file → bin table, counts) and get a yes.
@@ -68,7 +63,7 @@ result = {k: s.get(k) for k in ("timelineResolutionWidth", "timelineResolutionHe
                                  "transcriptionExtendedLanguageSupport", "transcriptionLanguage")}
 ```
 
-`LANG` = `${user_config.transcription_language}`. Re-read every key; a key that didn't stick → report it with the value Resolve kept (for `transcriptionLanguage`, `uk-transcribe` §1 has the order and the Extras check: extended not reading back `"1"` means the extended models aren't installed). Don't loop on it.
+`LANG` = `<transcription_language>`. Re-read every key; a key that didn't stick → report it with the value Resolve kept (for `transcriptionLanguage`, `uk-transcribe` §1 has the order and the Extras check: extended not reading back `"1"` means the extended models aren't installed). Don't loop on it.
 
 ## 3. Bins and import
 
