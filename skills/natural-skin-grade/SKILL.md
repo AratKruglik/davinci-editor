@@ -6,22 +6,17 @@ argument-hint: "[scene or color group] [strength 0-1]"
 arguments: [scene, strength]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "Bash(python3 *skin_grade.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Natural skin grade
 
-Follow `resolve-core` first. Scene: `$scene` (ask if empty; one scene = one lighting setup). Strength: `$strength` (default `${user_config.skin_strength}`): the share of the skin hue error that gets corrected. Natural means *towards* the line, not *onto* it: people differ, and a face forced exactly onto the line looks plastic.
+Follow `resolve-core` first. Scene: `$scene` (ask if empty; one scene = one lighting setup). Strength: `$strength` (default `<skin_strength>`): the share of the skin hue error that gets corrected. Natural means *towards* the line, not *onto* it: people differ, and a face forced exactly onto the line looks plastic.
 
 Script: `${CLAUDE_SKILL_DIR}/scripts/skin_grade.py` (pure Python). Self-check: `python3 ${CLAUDE_SKILL_DIR}/scripts/test_skin_grade.py`.
 
@@ -77,7 +72,7 @@ Read the PNG. Note the real image size (scale viewer coordinates back up).
 
 ```bash
 python3 ${CLAUDE_SKILL_DIR}/scripts/skin_grade.py analyze "<work>/stills/<scene>-skin.tif" \
-  --skin X,Y,W,H [--skin ...] [--neutral X,Y,W,H] --strength <strength> --max-sat ${user_config.skin_max_saturation}
+  --skin X,Y,W,H [--skin ...] [--neutral X,Y,W,H] --strength <strength> --max-sat <skin_max_saturation>
 ```
 
 Read `warnings` first: clipped samples or a colored "neutral" mean the boxes are wrong. Fix and rerun. Then show the user:

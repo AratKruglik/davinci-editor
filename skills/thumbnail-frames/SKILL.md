@@ -5,6 +5,7 @@ when_to_use: User wants frames for a YouTube thumbnail / cover, the best shot of
 argument-hint: "[timeline] [count]"
 arguments: [timeline, count]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -12,12 +13,6 @@ allowed-tools:
   - "Bash(python3 *timeline_map.py *)"
   - "Bash(python3 *tc.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Thumbnail frames

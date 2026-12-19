@@ -50,6 +50,15 @@ You need a Mac, **DaVinci Resolve Studio 21+** (not the free one), Python 3 (`py
   claude plugin install davinci-editor --marketplace AratKruglik/davinci-editor
   ```
 
+- **OpenAI Codex:** unzip `davinci-editor-codex-<version>.zip` from [Releases](https://github.com/AratKruglik/davinci-editor/releases/latest), then
+
+  ```bash
+  codex plugin marketplace add ~/Plugins/davinci-editor-codex
+  codex plugin add davinci-editor@davinci-editor
+  ```
+
+- **Google Antigravity:** unzip `davinci-editor-antigravity-<version>.zip`, then `agy plugin install ~/Plugins/davinci-editor-antigravity`.
+
 **3. Check.** Ask Claude: *"Check the connection to DaVinci Resolve and tell me the version."* It answers 21.x → you're done.
 
 Something off, Resolve not in `/Applications`, or want details? → [Full install guide](docs/install.md).
@@ -77,7 +86,7 @@ In the Cowork build commands start with `/davinci-editor-cowork:` instead. More 
 
 **Safe by default.** Claude never touches your source timeline (the cut goes to a new one), never writes to media folders, and asks before deleting anything.
 
-Defaults fit Ukrainian YouTube tutorials. To change one, just say it ("transcription language: en") or see [Settings](docs/settings.md).
+Defaults fit Ukrainian YouTube tutorials. To change one, just say it ("transcription language: en") or see [Settings](docs/settings.md): one file, `~/.config/davinci-editor/settings.json`, for every platform.
 
 ## Skills
 
@@ -157,7 +166,10 @@ python3 skills/edit-memory/scripts/memory.py selftest
 python3 skills/edit-judge/scripts/judge.py selftest
 python3 skills/deliver/scripts/mp4_info.py selftest
 python3 skills/uk-transcribe/scripts/transcript_export.py selftest
+python3 skills/resolve-core/scripts/settings.py selftest
 claude plugin validate .
+python3 scripts/build.py                     # → dist/: Cowork, Codex and Antigravity zips, each checked
+agy plugin validate dist/davinci-editor-antigravity
 claude plugin eval . --allow-tools Write,Edit,Bash --scaffold   # eval cases in skills/*/evals (real, billed model runs)
 ```
 
@@ -165,13 +177,19 @@ Skill eval cases live in `skills/<skill>/evals/`; the offline fixtures don't nee
 
 ### Releasing
 
-The Cowork zip is built from the same `skills/` by `scripts/build_cowork.py`: it renames the plugin to `davinci-editor-cowork`, bundles `.mcp.json` with Resolve's server, rewrites the skills' pre-approved tool names to the plugin-scoped ones (`mcp__plugin_davinci-editor-cowork_DaVinci_Resolve__*`) and leaves out the eval fixtures.
+Claude Code installs this repository as it is. `scripts/build.py` builds the other three from the same `skills/`, without the eval fixtures:
+
+- **Cowork:** renames the plugin to `davinci-editor-cowork`, bundles `.mcp.json` with Resolve's server and rewrites the tool names to the plugin-scoped ones (`mcp__plugin_davinci-editor-cowork_DaVinci_Resolve__*`).
+- **Codex:** `.codex-plugin/plugin.json`, a local marketplace, the bundled server and `hooks/hooks.json`.
+- **Antigravity:** `plugin.json`, `mcp_config.json`, `hooks.json` (same `guard.py`) and the `edit-judge` subagent with Antigravity tool names.
+
+For Codex and Antigravity it also replaces Claude-only syntax: `${CLAUDE_SKILL_DIR}` becomes `<skill_dir>`, explained at the top of each skill, and `` !`command` `` context lines become "run this first" instructions.
 
 1. Bump `version` in `.claude-plugin/plugin.json`.
 2. Commit, then tag and push: `git tag v0.4.0 && git push origin v0.4.0` (the tag must match the version).
-3. The `release` workflow runs the self-tests, builds `davinci-editor-cowork-<version>.zip` and publishes it on the GitHub release.
+3. The `release` workflow runs the self-tests, builds the Cowork, Codex and Antigravity zips and publishes them on the GitHub release.
 
-Local build: `python3 scripts/build_cowork.py` → `dist/`.
+Local build: `python3 scripts/build.py` → `dist/`.
 
 ## Credits and trademarks
 

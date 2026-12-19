@@ -8,6 +8,7 @@ context: fork
 agent: edit-judge
 background: false
 disallowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__run_script"
   - "mcp__DaVinci_Resolve__run_script_unsafe"
   - "Edit"
@@ -21,12 +22,6 @@ allowed-tools:
   - "Bash(python3 *memory.py *)"
   - "Bash(python3 *critic.py stale *)"
   - "Bash(python3 *qc.py stale *)"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Edit judge
@@ -36,7 +31,7 @@ You are the judge, running in a forked agent. You don't see the conversation tha
 Mode: `$mode` (`gate` or `pick`). Input: `$input`. Format: `$format`.
 
 Script: `${CLAUDE_SKILL_DIR}/scripts/judge.py` (selftest: `python3 ${CLAUDE_SKILL_DIR}/scripts/judge.py selftest`). Rubric and pick criteria: [reference.md](reference.md). `<work>` is the folder of `$input`.
-If a `${user_config.…}` placeholder reached you unsubstituted, use 700 for `pause_threshold_ms` and `resolve-work/edit-memory.json` for `M`.
+Settings (`<pause_threshold_ms>`, `<edit_memory_file>`, `<work_dir>`): `python3 ${CLAUDE_SKILL_DIR}/../resolve-core/scripts/settings.py show`.
 
 ## Isolation
 
@@ -67,7 +62,7 @@ Afterwards the caller restores the user's timeline and shows the result. A reply
 
 ## 2. gate
 
-1. **Inputs.** Read `$input` (the dump: `name` = `<timeline>`, `width` / `height`, `fps`) and `<work>/words-<timeline>.json`. Either missing, or `$input` isn't a timeline dump: stop and reply with §1 gate as the list of what to prepare. Format: `$format`, else `shorts` when the dump is taller than wide, else `youtube`. Read `<work>/judge/rules-<timeline>.json`; missing → `python3 ${CLAUDE_SKILL_DIR}/../edit-memory/scripts/memory.py rules --format <format> --memory "<M>"` (`M` = `${user_config.edit_memory_file}`, empty → `${user_config.work_dir}/edit-memory.json`), read-only. Try to Read `placed-<timeline>.json`, `critic-<timeline>.json` and `qc-<timeline>.json` in `<work>`: a file that doesn't exist is "not run" and is never passed to a script (an explicit path that doesn't exist makes `judge.py` exit 2).
+1. **Inputs.** Read `$input` (the dump: `name` = `<timeline>`, `width` / `height`, `fps`) and `<work>/words-<timeline>.json`. Either missing, or `$input` isn't a timeline dump: stop and reply with §1 gate as the list of what to prepare. Format: `$format`, else `shorts` when the dump is taller than wide, else `youtube`. Read `<work>/judge/rules-<timeline>.json`; missing → `python3 ${CLAUDE_SKILL_DIR}/../edit-memory/scripts/memory.py rules --format <format> --memory "<M>"` (`M` = `<edit_memory_file>`, empty → `<work_dir>/edit-memory.json`), read-only. Try to Read `placed-<timeline>.json`, `critic-<timeline>.json` and `qc-<timeline>.json` in `<work>`: a file that doesn't exist is "not run" and is never passed to a script (an explicit path that doesn't exist makes `judge.py` exit 2).
 2. **Stale checks**, for each of the two that exists:
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/../frame-critic/scripts/critic.py stale "<work>/critic-<timeline>.json" "$input" --ledger "<work>/placed-<timeline>.json"
@@ -77,7 +72,7 @@ Afterwards the caller restores the user's timeline and shows the result. A reply
 3. **Numbers.**
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/scripts/judge.py metrics "$input" "<work>/words-<timeline>.json" [--ledger "<work>/placed-<timeline>.json"] \
-     --format <format> --pause-ms ${user_config.pause_threshold_ms} --out "<work>/judge/metrics-<timeline>.json"
+     --format <format> --pause-ms <pause_threshold_ms> --out "<work>/judge/metrics-<timeline>.json"
    ```
    Read it: `hook_words`, `pauses`, `static` (TC ranges), `graphics_per_min`, `per_kind`, `tail_s`.
 4. **Look** (`source` "timeline" for both tools). `get_image` / `get_thumbnails` missing from this fork or failing: run no `verdict`; reply that the frames couldn't be seen and list the ranges you needed. A score from numbers alone could ship an unseen static span.

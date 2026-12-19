@@ -5,17 +5,12 @@ when_to_use: User asks what Claude learned from their edits, wants to review, ap
 argument-hint: "[learn|show|forget <id>]"
 arguments: [command, id]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Edit memory

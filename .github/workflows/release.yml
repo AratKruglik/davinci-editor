@@ -46,8 +46,9 @@ jobs:
           python3 skills/edit-judge/scripts/judge.py selftest
           python3 skills/deliver/scripts/mp4_info.py selftest
           python3 skills/uk-transcribe/scripts/transcript_export.py selftest
-      - name: Build Cowork plugin zip
-        run: python3 scripts/build_cowork.py --out dist
+          python3 skills/resolve-core/scripts/settings.py selftest
+      - name: Build Cowork, Codex and Antigravity zips
+        run: python3 scripts/build.py --out dist
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}

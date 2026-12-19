@@ -6,6 +6,7 @@ argument-hint: "[timeline] [count]"
 arguments: [timeline, count]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -14,17 +15,11 @@ allowed-tools:
   - "Bash(python3 *tc.py *)"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Shorts cutdown
 
-Follow `resolve-core` first. Source: `$timeline` (default current; the finished cut, not the selects). Count: `$count` (default: the Mint markers, else up to 3 proposals). Length `${user_config.shorts_min_s}`–`${user_config.shorts_max_s}` s, frame `${user_config.shorts_resolution}`.
+Follow `resolve-core` first. Source: `$timeline` (default current; the finished cut, not the selects). Count: `$count` (default: the Mint markers, else up to 3 proposals). Length `<shorts_min_s>`–`<shorts_max_s>` s, frame `<shorts_resolution>`.
 
 Edit memory (`resolve-core` §11): learn at the start, read this skill's rules before the plan, and take a snapshot as the last step of every write.
 
@@ -60,7 +55,7 @@ Write the approved ones to `<work>/shorts/shorts.json` (`[{"id", "title", "range
 ## 3. Plan
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/shorts.py plan "<dump>" "<work>/shorts/shorts.json" --min-s ${user_config.shorts_min_s} --max-s ${user_config.shorts_max_s} \
+python3 ${CLAUDE_SKILL_DIR}/scripts/shorts.py plan "<dump>" "<work>/shorts/shorts.json" --min-s <shorts_min_s> --max-s <shorts_max_s> \
   --video A-roll --audio Voice --out "<work>/shorts/plan.json"
 ```
 
@@ -68,7 +63,7 @@ It maps every range back to source clip ranges (with 3 frames of air before and 
 
 ## 4. Build each Short
 
-1. `mp.CreateEmptyTimeline(f"{episode} - short {n} {title}")` (unique name). Before adding clips: `useCustomSettings` `"1"`, `timelineResolutionWidth/Height` from `${user_config.shorts_resolution}`, same frame rate as the source, `timelineInputResMismatchBehavior` `"scaleToCrop"` (fills the frame); re-read with `GetSettings()`.
+1. `mp.CreateEmptyTimeline(f"{episode} - short {n} {title}")` (unique name). Before adding clips: `useCustomSettings` `"1"`, `timelineResolutionWidth/Height` from `<shorts_resolution>`, same frame rate as the source, `timelineInputResMismatchBehavior` `"scaleToCrop"` (fills the frame); re-read with `GetSettings()`.
 2. `track-layout setup` on it (A-roll, Voice, Titles; Music only if the user wants music in Shorts).
 3. Append calibration (`resolve-core`), then append the plan entries: video to A-roll, audio to Voice (`mediaType` 1 / 2, `recordFrame` = `tl.GetStartFrame() + record`), batches ≤ 50; relink pairs with `SetClipsLinked`. Verify count and total length against the plan.
 4. Grades: check `GetCurrentVersion()` on the items and load the remote `claude` version where needed (`resolve-core` §7).

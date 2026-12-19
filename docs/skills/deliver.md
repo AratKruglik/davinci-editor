@@ -68,7 +68,7 @@ For each timeline Claude takes a fresh dump and runs `qc.py stale` against the Q
 
 Why: YouTube re-encodes everything, so the upload should carry as much detail as possible; 10-bit H.265 at a high bitrate is a near-lossless master at a fraction of the ProRes size, and the Apple Silicon encoder renders it quickly. Claude doesn't change the project color tags to "fix" QuickTime gamma; if you mention it, it explains Rec.709-A and lets you decide.
 
-Once, Claude offers to save the built settings as presets (`davinci-editor YouTube H.265`, and one for Shorts) and suggests putting the names in the plugin settings.
+Once, Claude offers to save the built settings as presets (`davinci-editor YouTube H.265`, and one for Shorts) and suggests putting the names in the settings ([settings](../settings.md)).
 
 The Deliver page belongs to you: Claude records the current render format/codec and render mode first (it renders in single-clip mode) and restores them afterwards. The other render settings keep the last delivery's values, and Claude tells you so.
 

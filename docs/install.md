@@ -10,7 +10,7 @@ The full setup. Short version: [README → Start in 3 steps](../README.md#start-
 |---|---|
 | **macOS** (tested on Apple Silicon) | paths and the MCP server below are for Mac; Windows is untested |
 | **DaVinci Resolve Studio 21.0+** (not the free version) | scripting, AI Voice Isolation, transcription with speaker detection, the built-in `ResolveMCP` server |
-| **Claude Code** 2.1.275+ *or* **Claude Desktop** with Cowork access (paid Pro/Max/Team/Enterprise plan) | where the skills run |
+| **Claude Code** 2.1.275+, **Claude Desktop** with Cowork access (paid Pro/Max/Team/Enterprise plan), **OpenAI Codex** CLI/app *or* **Google Antigravity** | where the skills run |
 | **Python 3.10+** as `python3` | skill scripts (timecode math, transcript analysis, chart match); standard library only, nothing to install |
 | Resolve extended language models | Ukrainian transcription (see step 1) |
 
@@ -135,7 +135,7 @@ Resolve installed outside `/Applications`? The zip points to the standard `Resol
 ```bash
 git clone https://github.com/AratKruglik/davinci-editor.git
 cd davinci-editor
-python3 scripts/build_cowork.py --resolve-mcp "/path/to/DaVinci Resolve.app/Contents/Applications/ResolveMCP"
+python3 scripts/build.py --target cowork --resolve-mcp "/path/to/DaVinci Resolve.app/Contents/Applications/ResolveMCP"
 # → dist/davinci-editor-cowork-<version>.zip
 ```
 
@@ -198,5 +198,48 @@ Skip this with the Cowork build: it brings the server itself.
 **Cowork specifics:**
 
 - Cowork only sees the chosen folder. Keep the plugin's work folder (`work_dir`) inside it, so transcripts, stills and reports written by Resolve are also reachable by the skill scripts.
-- Cowork may not ask for the plugin settings ([settings.md](settings.md)). The skills then use the defaults and say which ones they used; to change one, just say it in the task ("transcription language: en", "footage bin: Footage/Cam A").
+- Settings ([settings.md](settings.md)) live in `~/.config/davinci-editor/settings.json`; to change one, just say it in the task ("transcription language: en", "footage bin: Footage/Cam A"). If Cowork's sandbox can't reach that file, the skills use the defaults and say so.
 - The plugin never writes to the media folder or changes source timelines, but Cowork still asks permission for actions that change the Resolve project. Read what you approve.
+
+## Step 2C. OpenAI Codex
+
+The Codex build bundles Resolve's MCP server, so there is no separate server step.
+
+1. Download `davinci-editor-codex-<version>.zip` from the [latest release](https://github.com/AratKruglik/davinci-editor/releases/latest) and unzip it somewhere permanent, e.g. `~/Plugins/davinci-editor-codex`.
+2. Register the folder as a plugin source and install the plugin:
+
+   ```bash
+   codex plugin marketplace add ~/Plugins/davinci-editor-codex
+   codex plugin add davinci-editor@davinci-editor
+   ```
+
+3. `codex mcp list` shows `DaVinci_Resolve` as `enabled`.
+4. In a Codex session ask: "Check the connection to DaVinci Resolve and tell me the version." Skills are called `davinci-editor:<skill>` (for example `davinci-editor:edit-episode`).
+
+Notes:
+
+- Codex runs a plugin's hooks only once you trust them. On the first session it shows the `davinci-editor` PreToolUse hook as **New hook – review required**: approve it, or the delete guard below stays off.
+- Codex hooks can't open a permission prompt, so the delete guard blocks a script that deletes or resets project work, and the agent is told to ask you in chat and re-run it only after your yes. That second step relies on the agent following the instruction: unlike the Claude and Antigravity prompts, nothing technically stops it.
+- Codex has no plugin subagents: `edit-judge` runs in the same conversation, so its verdict is not blind there.
+- Resolve outside `/Applications`: build the plugin with your path, `python3 scripts/build.py --target codex --resolve-mcp "/path/to/ResolveMCP"`, and install from `dist/davinci-editor-codex`.
+- Update: unzip the new release over the same folder, then `codex plugin add davinci-editor@davinci-editor` again.
+
+## Step 2D. Google Antigravity
+
+The Antigravity build bundles Resolve's MCP server, the delete-guard hook and the `edit-judge` subagent.
+
+1. Download `davinci-editor-antigravity-<version>.zip` from the [latest release](https://github.com/AratKruglik/davinci-editor/releases/latest).
+2. Install it from the unzipped folder:
+
+   ```bash
+   unzip davinci-editor-antigravity-<version>.zip -d ~/Plugins/davinci-editor-antigravity
+   agy plugin install ~/Plugins/davinci-editor-antigravity
+   ```
+
+3. `agy plugin list` shows `davinci-editor`. Ask: "Check the connection to DaVinci Resolve and tell me the version." Skills are also callable as `/<skill>` (for example `/edit-episode`).
+
+Notes:
+
+- The delete guard asks every time (`force_ask`), even for tools you set to "Always Allow".
+- The `edit-judge` subagent inherits the MCP servers, so unlike Claude it technically can call `run_script`; it is told not to.
+- Resolve outside `/Applications`: `python3 scripts/build.py --target antigravity --resolve-mcp "/path/to/ResolveMCP"`, then `agy plugin install dist/davinci-editor-antigravity`.

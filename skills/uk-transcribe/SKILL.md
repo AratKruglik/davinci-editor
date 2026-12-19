@@ -5,22 +5,17 @@ when_to_use: User needs a transcript, word timings, subtitles source or a "fish"
 argument-hint: "[bin path | selected] [--speakers]"
 arguments: [scope, speakers]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_docs"
   - "Bash(python3 *transcript_export.py *)"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Transcription in DaVinci Resolve
 
-Follow `resolve-core` first. Scope: `$scope` (default bin `${user_config.footage_bin}`). Language: `${user_config.transcription_language}`. Speaker detection: `$speakers` or `${user_config.speaker_detection}`.
+Follow `resolve-core` first. Scope: `$scope` (default bin `<footage_bin>`). Language: `<transcription_language>`. Speaker detection: `$speakers` or `<speaker_detection>`.
 
 ## 1. Language setup (verify, don't trust)
 
@@ -32,7 +27,7 @@ Follow `resolve-core` first. Scope: `$scope` (default bin `${user_config.footage
    s = project.GetSettings()   # both must read back: "1" and "uk"
    ```
    Extended doesn't read back `"1"` → the extended models are likely not installed: stop and tell the user to install them (Resolve menu → Extras Download Manager), then run again. Never transcribe Ukrainian on `auto`: 2 s of Ukrainian came back as `es`.
-3. Other languages, or Resolve before 21.1.2: `project.SetSettings({"transcriptionLanguage": CODE})` and re-read with `GetSettings()`. If the value did not stick, find the accepted code: ask the user to pick the language once in Resolve (Project Settings → General Options → transcription language, or the transcription dialog) and read it back with `GetSettings()`. Tell the user to put that code in the plugin config.
+3. Other languages, or Resolve before 21.1.2: `project.SetSettings({"transcriptionLanguage": CODE})` and re-read with `GetSettings()`. If the value did not stick, find the accepted code: ask the user to pick the language once in Resolve (Project Settings → General Options → transcription language, or the transcription dialog) and read it back with `GetSettings()`. Tell the user to put that code in the settings (`resolve-core` §1).
 4. Even with the settings right, a missing Extras package can make Resolve fall back silently: this is why step 5.1 checks the result language.
 5. Speaker detection: `project.SetSettings({"speakerDetection": "1"})` if requested; also pass `useSpeakerDetection=True` below.
 
@@ -48,7 +43,7 @@ Video/audio media pool items in scope. Skip clips that already have a transcript
 
 ## 4. Export
 
-With `run_script_unsafe`, for each clip write `work/transcripts/<clip name>.json` (`work` = `${user_config.work_dir}/<project name>`):
+With `run_script_unsafe`, for each clip write `work/transcripts/<clip name>.json` (`work` = `<work_dir>/<project name>`):
 
 ```python
 import json, os
@@ -64,7 +59,7 @@ for c in clips:
 Then build readable outputs locally:
 
 ```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/transcript_export.py "<work>/transcripts" --max-chars ${user_config.subtitle_max_chars}
+python3 ${CLAUDE_SKILL_DIR}/scripts/transcript_export.py "<work>/transcripts" --max-chars <subtitle_max_chars>
 ```
 
 It writes `<clip>.srt` (segment-level, max `subtitle_max_chars` per line, 2 lines; a longer segment is split into several cues) and `<clip>.txt` (timecoded paragraphs, speakers if present) next to each JSON and prints a summary with the detected language per clip.

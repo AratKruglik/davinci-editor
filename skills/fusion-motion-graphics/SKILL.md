@@ -1,11 +1,12 @@
 ---
 name: fusion-motion-graphics
-description: Builds on-screen graphics in DaVinci Resolve Studio 21+ with Fusion - lower thirds (name plates), callouts pointing at a spot on screen, kinetic key phrases, number counters and chapter cards - from the user's Cyan markers (name = text) and Blue chapter markers, in the brand style from the plugin config (font, text, accent and plate colors), with eased timing and reading-time holds computed by a script, placed on the Titles track and checked on an exported still. Uses an installed MotionVFX title instead when the marker names one.
+description: Builds on-screen graphics in DaVinci Resolve Studio 21+ with Fusion - lower thirds (name plates), callouts pointing at a spot on screen, kinetic key phrases, number counters and chapter cards - from the user's Cyan markers (name = text) and Blue chapter markers, in the brand style from the settings (font, text, accent and plate colors), with eased timing and reading-time holds computed by a script, placed on the Titles track and checked on an exported still. Uses an installed MotionVFX title instead when the marker names one.
 when_to_use: User wants titles, name plates, lower thirds, callouts, captions for key ideas, animated numbers or chapter cards on a cut timeline, or has Cyan markers; the graphics step of edit-episode stage D. Triggers - "додай титри", "плашка з іменем", "лоуер терд", "виноска", "покажи цифру анімовано", "кінетична типографіка", "заставка розділу", "анімація тексту", "анімований текст", "motion graphics", "lower third", "text animation", "text scramble", "pop-in".
 argument-hint: "[timeline] [markers|<kind> <text>]"
 arguments: [timeline, request]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -15,12 +16,6 @@ allowed-tools:
   - "Bash(python3 *placed.py *)"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Fusion motion graphics
@@ -29,7 +24,7 @@ Follow `resolve-core` first. Timeline: `$timeline` (default current). Request: `
 
 Edit memory (`resolve-core` §11): learn at the start, read this skill's rules before the plan (`hold_extra_s` of a kind goes only onto a computed hold, for a point marker or a request without a duration: `--hold-s` = the hold `motion.py build` reports, `timing_frames.hold` / fps, plus `hold_extra_s`; never onto an explicit Cyan marker duration), and take a snapshot as the last step of every write.
 
-Brand (plugin config): font `${user_config.brand_font}` `${user_config.brand_font_style}`, text `${user_config.brand_text_color}`, accent `${user_config.brand_accent_color}`, plate `${user_config.brand_plate_color}` at `${user_config.brand_plate_opacity}`, animation `${user_config.brand_text_anim}`.
+Brand (settings): font `<brand_font>` `<brand_font_style>`, text `<brand_text_color>`, accent `<brand_accent_color>`, plate `<brand_plate_color>` at `<brand_plate_opacity>`, animation `<brand_text_anim>`.
 
 Script: `${CLAUDE_SKILL_DIR}/scripts/motion.py` (selftest: `python3 ${CLAUDE_SKILL_DIR}/scripts/motion.py selftest`).
 
@@ -51,7 +46,7 @@ Show the plan before building: `# | TC | kind | anim | text | duration | route (
 
 ## 2. Route
 
-- **MotionVFX / installed template** when the note names one: look it up with `python3 ${CLAUDE_SKILL_DIR}/../motionvfx-catalog/scripts/catalog.py search "${user_config.work_dir}/motionvfx-catalog.json" --category Titles <words>` (no catalog → run `motionvfx-catalog`). Backup as in §3 step 1, then insert with `item = tl.InsertFusionTitleIntoTimeline(name)` by the route and checks of §3 step 4 (it *inserts with ripple* like the composition, `resolve-core` §10). Fill its `StyledText` inputs (`text_inputs` from the catalog says how many) through `item.GetFusionCompByIndex(1)`.
+- **MotionVFX / installed template** when the note names one: look it up with `python3 ${CLAUDE_SKILL_DIR}/../motionvfx-catalog/scripts/catalog.py search "<work_dir>/motionvfx-catalog.json" --category Titles <words>` (no catalog → run `motionvfx-catalog`). Backup as in §3 step 1, then insert with `item = tl.InsertFusionTitleIntoTimeline(name)` by the route and checks of §3 step 4 (it *inserts with ripple* like the composition, `resolve-core` §10). Fill its `StyledText` inputs (`text_inputs` from the catalog says how many) through `item.GetFusionCompByIndex(1)`.
 - **Built here** otherwise: brand-styled Fusion composition from a spec.
 
 ## 3. Build (Fusion route)
@@ -62,8 +57,8 @@ Show the plan before building: `# | TC | kind | anim | text | duration | route (
    ```bash
    python3 ${CLAUDE_SKILL_DIR}/scripts/motion.py build --kind <kind> --text "<text>" [--sub "<line 2>"] [--at X Y] [--count FROM TO] \
      --fps <fps> --width <w> --height <h> [--hold-s <marker duration s>] --comp-start <comp frame of the item start> --anim <anim> \
-     --font "${user_config.brand_font}" --style "${user_config.brand_font_style}" --text-color "${user_config.brand_text_color}" \
-     --accent "${user_config.brand_accent_color}" --plate "${user_config.brand_plate_color}" --plate-opacity ${user_config.brand_plate_opacity} \
+     --font "<brand_font>" --style "<brand_font_style>" --text-color "<brand_text_color>" \
+     --accent "<brand_accent_color>" --plate "<brand_plate_color>" --plate-opacity <brand_plate_opacity> \
      --out "<work>/graphics/<n>.json"
    ```
    It prints `timing_frames` (in / hold / out) and `visible` (first and last comp frame). It places a lower third inside the action-safe area from an estimate of the text width, and puts a callout label above or below its point (never on it), shifted inward so it stays inside the safe area; the dot sits exactly on `--at`. Second lines use `--sub-style` (default `Regular`; pass the brand style to keep them bold). Placement is an estimate: the stills in step 7 decide, and a correction goes into the spec, then re-apply.
@@ -96,7 +91,7 @@ Counter: the number is driven by a Fusion expression on `StyledText`; read `GetI
 - A second line enters 0.12 s after the first. Never more than one graphic on screen, except a callout on a screen recording.
 - Same kind = same position, size and motion all video long.
 
-Animations (`--anim`; default `${user_config.brand_text_anim}`, a marker note may override it for one graphic, but warn when that breaks the one-motion-per-kind rule):
+Animations (`--anim`; default `<brand_text_anim>`, a marker note may override it for one graphic, but warn when that breaks the one-motion-per-kind rule):
 
 | anim | intro | how |
 |---|---|---|

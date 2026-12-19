@@ -6,6 +6,7 @@ argument-hint: "[youtube|shorts|all] [timeline]"
 arguments: [target, timeline]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -13,12 +14,6 @@ allowed-tools:
   - "Bash(python3 *qc.py stale *)"
   - "Bash(python3 *tc.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Deliver
@@ -27,7 +22,7 @@ Follow `resolve-core` first. Target: `$target` (default `youtube`; `shorts` = ev
 
 Script: `${CLAUDE_SKILL_DIR}/scripts/mp4_info.py` (selftest: `python3 ${CLAUDE_SKILL_DIR}/scripts/mp4_info.py selftest`).
 
-Output folder: `${user_config.render_dir}` (empty → `<work>/renders`). Never inside the media folders.
+Output folder: `<render_dir>` (empty → `<work>/renders`). Never inside the media folders.
 
 ## 0. Gate
 
@@ -37,7 +32,7 @@ For each timeline: `<work>/qc-<timeline>.json` from `pre-delivery-qc`. Take a fr
 
 The render queue and the Deliver page belong to the user. Before changing anything record `project.GetCurrentRenderFormatAndCodec()`, `project.GetCurrentRenderMode()` (set single-clip mode `1`) and the ids in `project.GetRenderJobList()`; after rendering restore the format/codec and mode, and tell the user the other settings now hold the last delivery.
 
-**User preset first:** `${user_config.render_preset_youtube}` / `${user_config.render_preset_shorts}` set and in `project.GetRenderPresetList()` → `project.LoadRenderPreset(name)`, then only `TargetDir`, `CustomName`, `SelectAllFrames`.
+**User preset first:** `<render_preset_youtube>` / `<render_preset_shorts>` set and in `project.GetRenderPresetList()` → `project.LoadRenderPreset(name)`, then only `TargetDir`, `CustomName`, `SelectAllFrames`.
 
 **Otherwise build it:**
 1. Codec: `project.GetRenderCodecs("mp4")` → the H.265 entry (prefer the hardware encoder on Apple Silicon; the key names are in the runtime-discovery list, read them, don't guess); `project.SetCurrentRenderFormatAndCodec("mp4", <key>)`, re-read.
@@ -45,9 +40,9 @@ The render queue and the Deliver page belong to the user. Before changing anythi
 
 | key | YouTube | Shorts |
 |---|---|---|
-| `FormatWidth` / `FormatHeight` | the timeline's (UHD 3840×2160 for a 4K episode) | `${user_config.shorts_resolution}` |
+| `FormatWidth` / `FormatHeight` | the timeline's (UHD 3840×2160 for a 4K episode) | `<shorts_resolution>` |
 | `FrameRate` | the timeline's | the timeline's |
-| `VideoQuality` | `${user_config.youtube_bitrate_mbps}` Mbit/s | `${user_config.shorts_bitrate_mbps}` Mbit/s |
+| `VideoQuality` | `<youtube_bitrate_mbps>` Mbit/s | `<shorts_bitrate_mbps>` Mbit/s |
 | `EncodingProfile` | `Main10` (no banding in skies and gradients) | `Main10` |
 | `ExportAudio`, `AudioCodec`, `AudioSampleRate` | `True`, `aac`, 48000 | same |
 | `ColorSpaceTag` / `GammaTag` | `Same as Project` | same |
@@ -57,7 +52,7 @@ The render queue and the Deliver page belong to the user. Before changing anythi
 
    `VideoQuality` as an integer is a bitrate; its unit is in the runtime-discovery list (expected kbit/s → `60000` for 60 Mbit/s). After setting, check with `project.GetRenderResolutions("mp4", key)` that the size is allowed, and read back what you can.
 3. Why these: YouTube re-encodes everything, so the upload should carry as much detail as possible; 10-bit H.265 at a high bitrate is a near-lossless master at a fraction of ProRes size, and the Apple Silicon encoder renders it quickly. Don't change the project color tags to "fix" QuickTime gamma; if the user mentions it, explain Rec.709-A and let them decide.
-4. Offer once: `project.SaveAsNewRenderPreset("davinci-editor YouTube H.265")` (and Shorts), and suggest putting the name in the plugin config.
+4. Offer once: `project.SaveAsNewRenderPreset("davinci-editor YouTube H.265")` (and Shorts), and suggest putting the name in the settings (`resolve-core` §1).
 
 ## 2. Queue and render
 

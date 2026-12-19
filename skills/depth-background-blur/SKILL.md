@@ -5,21 +5,16 @@ when_to_use: User wants background blur, bokeh, a "cinematic" or "portrait mode"
 argument-hint: "[scene or color group] [light|medium|strong|off]"
 arguments: [scene, strength]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Depth background blur
 
-Follow `resolve-core` first. Scene: `$scene` (ask if empty). Strength: `$strength` (default `${user_config.depth_strength}`).
+Follow `resolve-core` first. Scene: `$scene` (ask if empty). Strength: `$strength` (default `<depth_strength>`).
 
 ## Why it works this way
 
@@ -65,7 +60,7 @@ Then disable the depth node(s) (Cmd/Ctrl+D) for the base template (this skill tu
 
 ## 2. Templates for the group route
 
-Needed only for `light`/`strong`. Look for `depth-light.drx` / `depth-strong.drx` in `${user_config.templates_dir}`. Missing → one-time capture: ask the user to set up a clip with **only** the depth node(s) at that strength (no CST, no other nodes), following "DEPTH node setup", grab and export it as a still DRX (`log-to-rec709` §2, step 2 shows the calls), rename to the exact file name.
+Needed only for `light`/`strong`. Look for `depth-light.drx` / `depth-strong.drx` in `<templates_dir>`. Missing → one-time capture: ask the user to set up a clip with **only** the depth node(s) at that strength (no CST, no other nodes), following "DEPTH node setup", grab and export it as a still DRX (`log-to-rec709` §2, step 2 shows the calls), rename to the exact file name.
 
 ## 3. Optional A/B: CineFocus vs Depth Map
 

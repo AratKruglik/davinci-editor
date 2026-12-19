@@ -4,7 +4,7 @@
 
 ## What it does
 
-Builds the on-screen graphics of a cut timeline with Fusion: lower thirds (name plates), callouts pointing at a spot on screen, kinetic key phrases, number counters and chapter cards. The brief comes from your Cyan markers (name = the text) and Blue chapter markers. Everything is drawn in the brand style from the plugin settings (font, text, accent and plate colors), with eased timing and reading-time holds computed by a script, placed on the `Titles` track and checked on exported stills. When a marker names an installed MotionVFX title, that template is used instead.
+Builds the on-screen graphics of a cut timeline with Fusion: lower thirds (name plates), callouts pointing at a spot on screen, kinetic key phrases, number counters and chapter cards. The brief comes from your Cyan markers (name = the text) and Blue chapter markers. Everything is drawn in the brand style from the settings (font, text, accent and plate colors), with eased timing and reading-time holds computed by a script, placed on the `Titles` track and checked on exported stills. When a marker names an installed MotionVFX title, that template is used instead.
 
 Principle: graphics serve the viewer's attention, not decoration. A tutorial needs few graphics, each readable at a glance, all in one style.
 

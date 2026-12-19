@@ -8,6 +8,7 @@ context: fork
 agent: general-purpose
 model: haiku
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "Bash(python3 *catalog.py *)"
   - "Read"
 ---
@@ -18,7 +19,7 @@ You are running as a forked helper. Do the job, then reply with a short summary;
 
 Action: `$action` (empty = `scan`). For `search`, the query is everything in `$ARGUMENTS` after the word `search`.
 
-Catalog file: `${user_config.work_dir}/motionvfx-catalog.json` (machine-wide, not per project). If the `${user_config.…}` placeholder reached you unsubstituted, use `resolve-work/motionvfx-catalog.json`.
+Catalog file: `<work_dir>/motionvfx-catalog.json` (machine-wide, not per project).
 
 ## scan
 

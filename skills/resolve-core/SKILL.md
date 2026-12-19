@@ -12,6 +12,7 @@ allowed-tools:
   - "Bash(python3 *tc.py *)"
   - "Bash(python3 *timeline_map.py *)"
   - "Bash(python3 *memory.py *)"
+  - "Bash(python3 *settings.py *)"
 ---
 
 # Resolve core conventions
@@ -20,6 +21,7 @@ Every davinci-editor skill follows these rules. They exist because a wrong edit 
 
 ## 1. Connect
 
+0. **Settings.** Run `python3 ${CLAUDE_SKILL_DIR}/scripts/settings.py show` once per session and keep the JSON. In every davinci-editor skill `<key>` (e.g. `<work_dir>`, `<footage_bin>`, `<pause_threshold_ms>`) means that key's value from it; substitute it before you run a command. The user changes a setting in plain words ("transcription language: en") → `settings.py set <key> <value>`, then report the value it printed. Never edit the settings file by hand.
 1. `get_resolve_status`. If Resolve is not running, ask the user before calling `launch_resolve` (it opens the app and may load the last project).
 2. Read the version once: `resolve.GetVersionString()`. These skills target 21.0+. On older versions, warn that some calls (voice isolation, speaker detection, version API) may be missing. Editing calls added in 21.1.2 (trims, effects, frame export…) follow the version gate in §10.
 3. Read the project and timeline you will touch and say their names back to the user before any change. Never assume "current project" is the right one.
@@ -40,7 +42,7 @@ Every davinci-editor skill follows these rules. They exist because a wrong edit 
 - Structural edits (adding, removing, moving or trimming clips; deleting tracks): first `tl.DuplicateTimeline(f"{tl.GetName()} - backup {YYYY-MM-DD HH-MM}")`, then `project.SetCurrentTimeline(original)` and edit the original; for cuts, build a *new* timeline instead and never modify the source one.
 - Reversible toggles (voice isolation, track lock/enable, clip color, a new local/remote grade version) don't need a timeline copy: save the project before and record the previous value so you can restore it.
 - Never delete clips, timelines, bins, grades, LUTs or DCTLs unless the user asked for that exact deletion. `DeleteClips`, `DeleteTimelines`, `ResetAllGrades`, `delete_lut`, `delete_dctl` require explicit confirmation naming the objects.
-- Skills that change the project carry a `PreToolUse` hook (`scripts/guard.py`) that turns any `run_script*` call with a delete/reset/clear API into a permission prompt. A prompt from it is not an error: say what the script deletes and why, then let the user decide. Never split or rename calls to slip past it.
+- The plugin carries a `PreToolUse` hook (`scripts/guard.py`) that turns any `run_script*` call with a delete/reset/clear API into a permission prompt. Where the platform can't prompt from a hook (Codex) it blocks the call instead: ask the user in chat, and only after their explicit yes run the same script again with `# davinci-editor: approved by user` as its first line. A prompt from it is not an error: say what the script deletes and why, then let the user decide. Never split or rename calls to slip past it.
 - Changing project-wide color science or color management on a project with existing grades/titles needs an explicit yes after warning that everything may re-render differently.
 
 ## 4. Frames and timecode
@@ -56,7 +58,7 @@ Every davinci-editor skill follows these rules. They exist because a wrong edit 
 
 ## 5. Tracks and markers
 
-- Tracks are found **by role name**, never by number: use `track_index(tl, kind, role, create=False)` from the `track-layout` skill (roles from `${user_config.video_tracks}` / `${user_config.audio_tracks}`: A-roll, Voice, B-roll, SFX, Music…). If a role is missing, run `track-layout` instead of guessing a number.
+- Tracks are found **by role name**, never by number: use `track_index(tl, kind, role, create=False)` from the `track-layout` skill (roles from `<video_tracks>` / `<audio_tracks>`: A-roll, Voice, B-roll, SFX, Music…). If a role is missing, run `track-layout` instead of guessing a number.
 - User markers are instructions (see `marker-edit`): never change or delete them. Claude writes only `customData` (`claude:done:<skill>:<date>`) and puts its own markers in Cream only.
 - Marker frames: media pool clip → relative to clip start; timeline → relative to `tl.GetStartFrame()`; timeline item → relative to the item's media.
 
@@ -79,7 +81,7 @@ Find nodes by label (`graph.GetNodeLabel(i)` for `i in 1..graph.GetNumNodes()`),
 
 **Template upgrade** (stage-1 templates have no `SKIN`/`DEPTH`): the user adds the missing nodes on the template clip and re-captures the template (`log-to-rec709` §2). Then, per clip on its remote `claude` version: read `GetLUT` of `CHART`, `ApplyGradeFromDRX(new_template, 0)`, `SetLUT` the same path back on `CHART`, re-read. CDLs from an earlier skin grade are not readable (no `GetCDL`), so run `natural-skin-grade` again afterwards. Ask before upgrading; show the clip list.
 
-Templates live in `${user_config.templates_dir}`. If that setting is empty, ask the user for a folder once and suggest setting it in the plugin config.
+Templates live in `<templates_dir>`. If that setting is empty, ask the user for a folder once and suggest setting it in the settings (`resolve-core` §1).
 
 ## 7. Grades that survive the cut
 
@@ -95,10 +97,9 @@ Re-read with `item.GetCurrentVersion()` → `{"versionName": "claude", "versionT
 
 ## 8. Working files and settings
 
-Write transcripts, cut lists, stills and reports under `${user_config.work_dir}/<project name>/` (relative to the working directory). Never write inside the user's media folders.
+Write transcripts, cut lists, stills and reports under `<work_dir>/<project name>/` (relative to the working directory). Never write inside the user's media folders.
 
 - If `${CLAUDE_SKILL_DIR}` reaches you unsubstituted, locate the skill's folder once (e.g. `find / -path '*/skills/<skill>/SKILL.md' 2>/dev/null`) and use that path for its `scripts/`.
-- If a `${user_config.…}` placeholder reaches you unsubstituted (some surfaces, e.g. Cowork, may not fill plugin settings), use the default from the plugin's `.claude-plugin/plugin.json`, and say which defaults you used.
 - In Cowork the shell runs in a sandbox that sees the selected folder under a different path than Resolve on the Mac does. Resolve-side scripts and the files Resolve writes (`run_script_unsafe`, `ExportFrame`, `ExportCurrentFrameAsStill`) need the Mac absolute path; Bash/Python scripts need the sandbox path. Resolve the mapping once (write a small file from Resolve, find it from the shell) and keep `work_dir` inside the selected folder.
 
 ## 9. Language
@@ -120,7 +121,7 @@ Detailed API notes, verified signatures and the calibration script: [reference.m
 
 ## 11. Edit memory
 
-`edit-memory` learns from the user's hand edits between Claude's runs. Memory file `M` = `${user_config.edit_memory_file}`, empty → `${user_config.work_dir}/edit-memory.json` (one file for all projects; the event log `edit-memory-events.jsonl` sits next to it). Script `${CLAUDE_SKILL_DIR}/../edit-memory/scripts/memory.py`, always with `--memory "<M>"` where it takes one. Snapshots are `<work>/handoff/<timeline_id>-<YYYYMMDD-HHMMSS>.json` ([reference.md](reference.md#handoff-snapshot)); the newest by name is the last one.
+`edit-memory` learns from the user's hand edits between Claude's runs. Memory file `M` = `<edit_memory_file>`, empty → `<work_dir>/edit-memory.json` (one file for all projects; the event log `edit-memory-events.jsonl` sits next to it). Script `${CLAUDE_SKILL_DIR}/../edit-memory/scripts/memory.py`, always with `--memory "<M>"` where it takes one. Snapshots are `<work>/handoff/<timeline_id>-<YYYYMMDD-HHMMSS>.json` ([reference.md](reference.md#handoff-snapshot)); the newest by name is the last one.
 
 Every skill that writes to a timeline (items, properties, Fusion comps, Cream markers) does three things on the timeline it writes to:
 

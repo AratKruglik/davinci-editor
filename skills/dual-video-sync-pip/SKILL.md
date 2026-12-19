@@ -6,6 +6,7 @@ argument-hint: "[timeline] [corner-br|corner-bl|corner-tr|corner-tl] [pip size 0
 arguments: [timeline, layout, size]
 effort: high
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
@@ -16,17 +17,11 @@ allowed-tools:
   - "Bash(python3 *placed.py *)"
   - "Bash(python3 *memory.py *)"
   - "Read"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Camera + screen sync and PiP
 
-Follow `resolve-core` first. Timeline: `$timeline` (default: the newest `rough cut` timeline). Layout: `$layout` (default `${user_config.pip_layout}`), size `$size` (default `${user_config.pip_size}`, share of frame width).
+Follow `resolve-core` first. Timeline: `$timeline` (default: the newest `rough cut` timeline). Layout: `$layout` (default `<pip_layout>`), size `$size` (default `<pip_size>`, share of frame width).
 
 Edit memory (`resolve-core` §11): learn at the start, read this skill's rules before the plan, and take a snapshot as the last step of every write.
 
@@ -83,7 +78,7 @@ python3 ${CLAUDE_SKILL_DIR}/scripts/pip_plan.py "<work>/pip-input.json" > "<work
 
 Read `warnings`: parts without screen recording stay camera; tell the user where.
 
-Split edits — offer them before the `pip_plan.py` run above, on the switches (`split-edits` mode 1: the picture follows the phrase instead of cutting at the marker frame): dump the timeline (`resolve-core/reference.md#timeline-dump`) and run `python3 ${CLAUDE_SKILL_DIR}/../split-edits/scripts/split_edits.py sections "<work>/timeline-<name>.json" "<work>/transcripts" "<work>/pip-input.json" --source-offset <calibration offset> --j-lead ${user_config.split_j_lead_frames} --l-tail ${user_config.split_l_tail_frames} --max ${user_config.split_max_frames} --out "<work>/pip-input-split.json"`. Show its notes with the plan; if the user agrees, pass `pip-input-split.json` to `pip_plan.py`. Screen items, once placed, are not moved by `split-edits`.
+Split edits — offer them before the `pip_plan.py` run above, on the switches (`split-edits` mode 1: the picture follows the phrase instead of cutting at the marker frame): dump the timeline (`resolve-core/reference.md#timeline-dump`) and run `python3 ${CLAUDE_SKILL_DIR}/../split-edits/scripts/split_edits.py sections "<work>/timeline-<name>.json" "<work>/transcripts" "<work>/pip-input.json" --source-offset <calibration offset> --j-lead <split_j_lead_frames> --l-tail <split_l_tail_frames> --max <split_max_frames> --out "<work>/pip-input-split.json"`. Show its notes with the plan; if the user agrees, pass `pip-input-split.json` to `pip_plan.py`. Screen items, once placed, are not moved by `split-edits`.
 
 ## 4. Tracks
 

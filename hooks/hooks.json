@@ -1,0 +1,16 @@
+{
+  "description": "davinci-editor delete guard: a Resolve run_script call that deletes or resets work needs the user's approval.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__.*run_script.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
+          }
+        ]
+      }
+    ]
+  }
+}

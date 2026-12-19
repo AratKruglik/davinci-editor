@@ -5,24 +5,19 @@ when_to_use: User wants to convert, normalize or "develop" Apple Log / iPhone lo
 argument-hint: "[bin path or timeline name] [gamma 2.4|2.2]"
 arguments: [scope, gamma]
 allowed-tools:
+  - "Bash(python3 *settings.py *)"
   - "mcp__DaVinci_Resolve__get_resolve_status"
   - "mcp__DaVinci_Resolve__search_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_api"
   - "mcp__DaVinci_Resolve__get_scripting_docs"
   - "mcp__DaVinci_Resolve__get_whats_new"
-hooks:
-  PreToolUse:
-    - matcher: "mcp__DaVinci_Resolve__run_script.*"
-      hooks:
-        - type: command
-          command: "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/resolve-core/scripts/guard.py\" || true"
 ---
 
 # Apple Log / Apple Log 2 → Rec.709
 
 Follow the `resolve-core` skill first (connection, backups, node labels, remote versions).
 
-Scope: `$scope` (default: bin `${user_config.footage_bin}`). Output gamma: `$gamma` (default `${user_config.output_gamma}`).
+Scope: `$scope` (default: bin `<footage_bin>`). Output gamma: `$gamma` (default `<output_gamma>`).
 
 ## Why explicit nodes, not Resolve Color Management
 
@@ -67,7 +62,7 @@ Show the table: clip → detected format → confidence (`metadata` / `file prob
 
 ## 2. Get the template
 
-Look in `${user_config.templates_dir}` for `base-apple-log.drx` / `base-apple-log-2.drx` (base tree with labels `CHART`, `CST`, `PRIMARY`, `SKIN`, `DEPTH`, `LOOK`, CST set as above; see `resolve-core` §6).
+Look in `<templates_dir>` for `base-apple-log.drx` / `base-apple-log-2.drx` (base tree with labels `CHART`, `CST`, `PRIMARY`, `SKIN`, `DEPTH`, `LOOK`, CST set as above; see `resolve-core` §6).
 
 Missing → one-time capture, because the API cannot create nodes:
 1. Ask the user to build the serial tree on one clip of that log version on the Color page and label the nodes (right-click → Node Label). Wait for "готово". Give them this checklist:

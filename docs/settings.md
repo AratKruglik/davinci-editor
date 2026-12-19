@@ -2,13 +2,23 @@
 
 [← README](../README.md) · [Install](install.md)
 
-Claude Code asks for the settings when the plugin is enabled. To change them later: `/plugin` → **Installed** → `davinci-editor` → **Configure**, or in a terminal:
+The settings live in one file per Mac, the same for Claude Code, Cowork, Codex and Antigravity:
+
+```
+~/.config/davinci-editor/settings.json
+```
+
+It holds only the values you changed; everything else comes from the defaults in [`skills/resolve-core/settings.json`](../skills/resolve-core/settings.json). The easiest way to change one is to say it ("transcription language: en", "footage bin: Footage/Cam A"): the agent runs the helper below and reports the saved value. From a terminal (inside the plugin folder):
 
 ```bash
-claude plugin configure davinci-editor        # show current values and unset options
-echo '{"transcription_language": "uk", "pause_threshold_ms": "600"}' \
-  | claude plugin configure davinci-editor --values-stdin   # change only these values
+python3 skills/resolve-core/scripts/settings.py show                        # every value and the file it reads
+python3 skills/resolve-core/scripts/settings.py set pause_threshold_ms 600  # checked against the type and range
+python3 skills/resolve-core/scripts/settings.py reset pause_threshold_ms    # back to the default
 ```
+
+> **Upgrading from 0.9 or earlier:** values set through `claude plugin configure davinci-editor` are no longer read. Before you update, run `claude plugin configure davinci-editor` and note the values you changed; after the update, tell the agent those values or `settings.py set` them.
+
+`DAVINCI_EDITOR_SETTINGS=/path/to/file.json` points the plugin at another file. Use it when an agent's sandbox can't write to `~/.config` (Codex in workspace-write mode, Antigravity's `sandbox` command policy, Cowork): put the file inside the working folder.
 
 The defaults suit Ukrainian-language YouTube tutorials; change only what differs for you.
 
