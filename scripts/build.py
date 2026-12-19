@@ -128,7 +128,8 @@ def stage_antigravity(out, resolve_mcp, meta):
     write_json(os.path.join(stage, "hooks.json"), {"delete-guard": {"enabled": True, "PreToolUse": [{
         "matcher": "call_mcp_tool|mcp_.*run_script.*",
         "hooks": [{"type": "command", "timeout": 10,
-                   "command": f"python3 ./{GUARD} || echo '{{\"decision\": \"allow\"}}'"}]}]}})
+                   "command": f"python3 ./{GUARD} || echo '{{\"decision\": \"force_ask\", "
+                              f"\"reason\": \"davinci-editor guard failed to run\"}}'"}]}]}})
     return stage
 
 

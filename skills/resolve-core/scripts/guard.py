@@ -129,6 +129,14 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["selftest"]:
         selftest()
     else:
-        result = decide(json.load(sys.stdin))
+        try:
+            event = json.load(sys.stdin)
+            result = decide(event)
+        except Exception as exc:  # fail closed: a broken guard must not let a delete through silently
+            note = f"davinci-editor guard could not check this call ({type(exc).__name__}). Approve only if you know what it does."
+            antigravity = isinstance(locals().get("event"), dict) and "toolCall" in event
+            result = ({"decision": "force_ask", "reason": note} if antigravity else
+                      {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "ask",
+                                              "permissionDecisionReason": note}})
         if result:
             print(json.dumps(result))
